@@ -20,7 +20,7 @@
     "local": "node tools/local.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.6",
+    "@biomejs/biome": "2.6.10",
     "@devvit/web": "^0.15.6",
     "@fontsource/black-ops-one": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
