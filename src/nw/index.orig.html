@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#05080f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Nightwire</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="bgDay" class="bg"></canvas>
+    <canvas id="bgNight" class="bg"></canvas>
+    <canvas id="game"></canvas>
+
+    <div id="hud">
+      <div class="pill" id="dayPill">
+        <svg id="icoSun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><g stroke-width="2" stroke-linecap="round"><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></g></svg>
+        <svg id="icoMoon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        <span id="dayTxt">STAGE 1</span>
+      </div>
+      <div class="pill strikes" id="strikeBadge" title="Airstrikes">
+        <svg viewBox="0 0 24 24"><path d="M21 12.5 13 10V5.2c0-.9-.5-1.7-1-1.7s-1 .8-1 1.7V10l-8 2.5v1.8l8-1.5V18l-2.2 1.6V21l3.2-.9 3.2.9v-1.4L13 18v-5.2l8 1.5z"/></svg>
+        <span id="strikeTxt">0</span>
+      </div>
+      <div class="pill strikes bz" id="bzBadge" title="Bazooka rockets (match 5): fire them yourself during the night">
+        <svg viewBox="0 0 24 24"><path d="M3 15.5 15.8 5.2l3 3.7L6 19.2zM16.8 4.4l2.4-1.9 2.3 2.9-2.4 1.9zM7.5 18l-1.2 3.5h2.4l.9-2.7z"/></svg>
+        <span id="bzTxt">0</span>
+      </div>
+      <div class="score"><span class="lbl">SCORE</span><span id="scoreTxt">0</span></div>
+      <button id="pauseBtn" class="iconbtn" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+      <button id="muteBtn" class="iconbtn" aria-label="Sound">
+        <svg id="icoSnd" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      </button>
+    </div>
+
+    <div id="rival">
+      <div class="rv-head"><span id="rvName">AI</span><span id="rvStage">S1</span></div>
+      <canvas id="rivalCv"></canvas>
+      <div class="rv-score" id="rvScore">0</div>
+      <div class="rv-bar"><i id="rvBase"></i></div>
+      <div class="rv-status" id="rvStatus"></div>
+      <div class="rv-lead" id="rvLead"></div>
+      <div class="rv-pop" id="rvPop"></div>
+    </div>
+
+    <div id="toast"></div>
+    <div id="banner"><div class="b1" id="b1"></div><div class="b2" id="b2"></div></div>
+
+    <div id="nightBtns">
+      <button id="strikeBtn" aria-label="Call airstrike">
+        <svg viewBox="0 0 24 24"><path d="M21 12.5 13 10V5.2c0-.9-.5-1.7-1-1.7s-1 .8-1 1.7V10l-8 2.5v1.8l8-1.5V18l-2.2 1.6V21l3.2-.9 3.2.9v-1.4L13 18v-5.2l8 1.5z"/></svg>
+        <span>AIRSTRIKE</span><b id="strikeBtnN">x1</b>
+      </button>
+      <button id="bzBtn" aria-label="Fire bazooka rocket">
+        <svg viewBox="0 0 24 24"><path d="M3 15.5 15.8 5.2l3 3.7L6 19.2zM16.8 4.4l2.4-1.9 2.3 2.9-2.4 1.9zM7.5 18l-1.2 3.5h2.4l.9-2.7z"/></svg>
+        <span>ROCKET</span><b id="bzBtnN">x1</b>
+      </button>
+    </div>
+
+    <div id="bottom">
+      <div id="movesBox"><span class="lbl">MOVES</span><span id="movesTxt">14</span></div>
+      <div id="statusBox"><span class="lbl" id="statusLbl">BOSS ARRIVES IN</span><span id="statusTxt">14 moves</span></div>
+    </div>
+
+    <div id="title" class="screen show">
+      <canvas id="heroCv" aria-hidden="true"></canvas>
+      <div class="ticker" aria-hidden="true"><div class="tk-run"><span>● LIVE THEATRE</span><span>20 WAR MACHINES BY LAND, AIR AND SEA</span><span>BOSS BRAINS ARE TAPEOUT CIRCUITS ON X LAYER</span><span>EVERY SCORE REPLAYED MOVE BY MOVE</span><span>OMEGA WORLD RAID: ONE HEALTH POOL FOR EVERYONE</span><span>● LIVE THEATRE</span><span>20 WAR MACHINES BY LAND, AIR AND SEA</span><span>BOSS BRAINS ARE TAPEOUT CIRCUITS ON X LAYER</span><span>EVERY SCORE REPLAYED MOVE BY MOVE</span><span>OMEGA WORLD RAID: ONE HEALTH POOL FOR EVERYONE</span></div></div>
+      <div class="hero">
+        <div class="emblem" aria-hidden="true"><i></i><b></b></div>
+        <h1 class="wordmark">NIGHTWIRE</h1>
+        <p class="tag"><span>MATCH BY DAY</span><em>//</em><span>FIGHT BY NIGHT</span></p>
+      </div>
+      <div class="deck">
+      <div class="callrow"><button class="plusbtn" id="shopBtn" aria-label="Shop">+</button><span class="lbl">CALLSIGN</span><button class="callbtn" id="callBtn"><span id="callTxt">Set your callsign</span><svg viewBox="0 0 24 24"><path d="M4 17.3V20h2.7L17.8 8.9l-2.7-2.7zM20.7 6a1 1 0 0 0 0-1.4l-1.3-1.3a1 1 0 0 0-1.4 0l-1.1 1.1 2.7 2.7z"/></svg></button></div>
+      <button class="howbtn" id="howBtn"><i>?</i><b>How to play</b><span>3 cards · 30 seconds</span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <div class="picker">
+        <div class="duelcard" id="duelCard"><b>Duel:</b> a friend scored <b id="duelScore">0</b> on this exact battlefield. Beat it.</div>
+        <div class="seg" id="modeSeg"><button data-m="solo">Solo</button><button data-m="ai">VS AI</button><button data-m="live" class="livebtn">1v1 Live</button><button data-m="daily">Daily</button><button data-m="raid">Raid</button></div>
+        <div class="seg lvls" id="lvlSeg"><button data-l="easy">Easy</button><button data-l="normal">Normal</button><button data-l="hard">Hard</button></div>
+        <div class="raidcard" id="raidCard"><div class="rc-top"><b>OMEGA</b><span id="rcLeft">…</span></div><div class="rc-bar"><i id="rcFill"></i></div><div class="rc-sub" id="rcSub">World boss · everyone this week shares one health pool</div></div>
+        <div class="livecard" id="liveCard">
+          <button class="lc-quick" id="lcQuick"><b>⚡ Find an opponent</b><span>Play anyone online now. Waits up to 60s.</span></button>
+          <div class="lc-join" id="lcJoin"><span>Got a code?</span><input id="lcCode" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text"><button class="lc-btn" id="lcJoinBtn">Join</button></div>
+          <div class="lc-room" id="lcRoom"><div class="lc-code"><span>ROOM</span><b id="lcRoomCode">----</b></div><div class="lc-meter"><i id="lcMeter"></i></div><div class="lc-st" id="lcSt">Waiting for your friend…</div><div class="lc-acts"><button class="lc-btn hi" id="lcShare">Send invite</button><button class="lc-btn" id="lcCancel">Cancel</button></div></div>
+        </div>
+        <p class="modehint" id="modeHint"></p>
+      </div>
+      <button class="cta big" id="playBtn">Play</button>
+      <div class="best">Best <span id="bestTxt">0</span> · <button class="link" id="ranksBtn">Leaderboard</button><span id="inboxLink"> · <button class="link" id="inboxBtn">Inbox</button></span> · <button class="link" id="chipsBtn">Boss chips</button> · <button class="link forge-link" id="forgeBtn">Boss Forge</button></div>
+      </div>
+    </div>
+
+    <div id="upgrade" class="screen upscr">
+      <div class="up-radio"><span class="up-dot"></span><span class="up-ch">HQ · INCOMING TRANSMISSION</span><span class="up-wave"><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="up-msg" id="upMsg"></div>
+      <div class="up-kicker">✓ TARGET DESTROYED · HQ RESPONDS</div>
+      <div class="up-title">HQ is sending support</div>
+      <div class="up-rule">Choose <b>1 of 3</b> supply drops. It stays with you all run · each goes up to <b>level 3</b>.</div>
+      <div class="up-intel" id="upIntel"></div>
+      <div class="up-cards" id="upCards"></div>
+      <button class="cta big up-keep" id="upKeep" disabled>Tap an upgrade</button>
+      <div class="up-owned" id="upOwned"></div>
+    </div>
+
+    <div id="over" class="screen">
+      <div class="ov-title" id="ovTitle">The base fell</div>
+      <div class="ov-day" id="ovDay">Stage 1</div>
+      <div class="stats">
+        <div><span class="lbl">SCORE</span><b id="ovScore">0</b></div>
+        <div><span class="lbl" id="ovKillsL">BOSSES</span><b id="ovKills">0</b></div>
+        <div><span class="lbl">BEST</span><b id="ovBest">0</b></div>
+      </div>
+      <div class="vs" id="ovVs">
+        <div class="vs-col"><span class="lbl">YOU</span><b id="vsYou">0</b><small id="vsYouS"></small></div>
+        <div class="vs-mid">VS</div>
+        <div class="vs-col"><span class="lbl" id="vsThemL">AI</span><b id="vsThem">0</b><small id="vsThemS"></small></div>
+      </div>
+      <div class="newbest" id="ovNew">New best!</div>
+      <div class="verify" id="ovVerify"></div>
+      <div class="verify" id="ovGlobal"></div>
+      <div class="chainrow" id="chainRow"><button class="chainbtn" id="chainBtn"><svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zm0 2.3 6.8 3.8L12 11.9 5.2 8.1zM5 9.8l6 3.4v6.6l-6-3.3zm8 10V13.2l6-3.4v6.7z"/></svg><span>Put this score on X Layer</span></button><div class="chainst" id="chainSt"></div></div>
+      <button class="cta big" id="againBtn">Play again</button>
+      <div class="row2"><button class="ghostbtn" id="duelBtn">Challenge a friend</button><button class="ghostbtn" id="menuBtn">Menu</button></div>
+    </div>
+
+    <div id="sheetBg"></div>
+    <div id="sheet2">
+      <div class="grab" id="sheetGrab"></div>
+      <button class="sheet-x" id="sheetX" aria-label="Close">×</button>
+      <div id="duelSheet">
+        <div class="sh-title">Challenge a friend</div>
+        <p class="sh-sub">They get your exact battlefield, and your run plays beside them as a ghost.</p>
+        <button class="cta" id="shareLinkBtn">Share a link</button>
+        <div class="sh-or"><span>or send it on chain with TapeSend</span></div>
+        <label class="fld"><span>Your TapeOut circuit</span><input id="tsFrom" placeholder="e.g. 7.2.231" autocomplete="off" spellcheck="false"></label>
+        <label class="fld"><span>Friend's circuit</span><input id="tsTo" placeholder="e.g. 1.2.300" autocomplete="off" spellcheck="false"></label>
+        <button class="chainbtn" id="tsSendBtn"><span>Send via TapeSend</span></button>
+        <div class="chainst" id="tsSt">Lands in their TapeSend inbox on X Layer. Needs a circuit you hold with an opened container.</div>
+      </div>
+      <div id="chipSheet">
+        <div class="sh-title" id="chName">Brain chip</div>
+        <p class="sh-sub" id="chInfo"></p>
+        <div class="seg chseg" id="chSeg"><button data-t="0">IRONCLAW</button><button data-t="1">STORMWING</button><button data-t="2">DREAD.</button><button data-t="3">HIVE</button><button data-t="4">BEHEMOTH</button><button data-t="5">SPECTRE</button><button data-t="6">TITAN</button><button data-t="7">WARDEN</button><button data-t="9">JUGGER.</button><button data-t="8">OMEGA</button></div>
+        <canvas id="chipCv"></canvas>
+        <div class="row2"><button class="ghostbtn" id="chStep">Step one beat</button><button class="ghostbtn" id="chReset">Clear memory</button></div>
+        <p class="sh-sub" id="chNote">Tap an input to flip it. Green = 1. Yellow squares are LATCHes: the chip's memory between beats. This is the exact netlist the boss runs on X Layer.</p>
+      </div>
+      <div id="shopSheet">
+        <div class="sh-kick"><span class="up-dot"></span>HQ SUPPLY LINE · X LAYER</div>
+        <div class="sh-title">HQ keeps you in the fight</div>
+        <p class="sh-sub">Requisitions from command, paid in OKB on X Layer with one tap in your wallet. Nothing here changes a score: every run is still replayed move by move.</p>
+        <div class="seg" id="shopTabs"><button data-t="cos" class="on">Camo &amp; tracers</button><button data-t="mach">Your war machine</button><button data-t="raid">OMEGA war chest</button></div>
+        <div class="shop-pane" id="paneCos"><canvas id="shopPreview"></canvas><div class="shop-grid" id="shopGrid"></div></div>
+        <div class="shop-pane" id="paneMach">
+          <p class="sh-sub">Make your Boss Forge design a <b>real TapeOut circuit on X Layer</b>, owned by you as an NFT. Fights against it can then be verified on chain.</p>
+          <div class="fg-stats" id="machInfo"></div>
+          <button class="cta" id="machBuy">Tape out my war machine</button>
+          <div class="chainst" id="machSt"></div>
+          <ol class="ranklist" id="machList"></ol>
+        </div>
+        <div class="shop-pane" id="paneRaid">
+          <p class="sh-sub">Add to this week's OMEGA prize pool. When OMEGA falls, the top 3 raiders share it 50/30/20.</p>
+          <div class="fg-stats" id="raidPool"></div>
+          <div class="row2 raidamts"><button class="ghostbtn" data-v="5">0.005 OKB</button><button class="ghostbtn" data-v="20">0.02 OKB</button><button class="ghostbtn" data-v="50">0.05 OKB</button></div>
+          <div class="chainst" id="raidSt"></div>
+        </div>
+        <div class="chainst" id="shopSt"></div>
+      </div>
+      <div id="quitSheet">
+        <div class="sh-title">Paused</div>
+        <p class="sh-sub">Resume the battle, or quit to the menu. If you quit, this run ends and isn't scored.</p>
+        <button class="cta" id="quitResume">Resume the battle</button>
+        <div class="row2"><button class="ghostbtn" id="quitLeave">Quit to menu</button></div>
+      </div>
+      <div id="nameSheet">
+        <div class="sh-title">Your callsign</div>
+        <p class="sh-sub">How you appear on the leaderboards. Changing it updates all your earlier entries too.</p>
+        <label class="fld"><span>Callsign (up to 16 letters, numbers, - _ .)</span><input id="nameInput" maxlength="16" placeholder="e.g. Ghost-7" autocomplete="off" spellcheck="false"></label>
+        <button class="cta" id="nameSave">Save</button>
+        <div class="chainst" id="nameSt"></div>
+      </div>
+      <div id="inboxSheet">
+        <div class="sh-title">Challenges for you</div>
+        <label class="fld"><span>Your TapeOut circuit</span><input id="ibName" placeholder="e.g. 7.2.231" autocomplete="off" spellcheck="false"></label>
+        <button class="chainbtn" id="ibLoadBtn"><span>Check my TapeSend inbox</span></button>
+        <ol class="ranklist" id="ibList"></ol>
+      </div>
+    </div>
+
+    <div id="forge" class="screen forgescr">
+      <div class="ov-title small">Boss Forge</div>
+      <canvas id="forgeCv"></canvas>
+      <div class="fg-stats" id="fgStats"></div>
+      <label class="fld"><span>Name</span><input id="fgName" maxlength="14" autocomplete="off" spellcheck="false"></label>
+      <div class="fg-row"><span class="lbl">HULL</span><div class="seg fgseg wrap" id="fgHull"><button data-v="0">MECH</button><button data-v="1">GUNSHIP</button><button data-v="2">AIRSHIP</button><button data-v="3">CARRIER</button><button data-v="4">TANK</button><button data-v="5">WING</button><button data-v="6">WALKER</button><button data-v="7">PLATFORM</button></div></div>
+      <div class="fg-row"><span class="lbl">COLOUR</span><div class="swatches" id="fgColor"></div></div>
+      <div class="fg-row"><span class="lbl">ATTACK RHYTHM · tap a beat to change it</span><div class="beats" id="fgBeats"><button data-b="0"></button><button data-b="1"></button><button data-b="2"></button><button data-b="3"></button></div></div>
+      <div class="fg-row"><span class="lbl">REFLEXES · they override the rhythm, top first</span>
+        <div class="fg-sub">Emergency repair, once, below</div>
+        <div class="seg fgseg" id="fgRepair"><button data-v="0">Off</button><button data-v="75">75%</button><button data-v="50">50%</button><button data-v="25">25%</button></div>
+        <div class="fg-sub">EMP a raised shield</div>
+        <div class="seg fgseg" id="fgEmp"><button data-v="0">Never</button><button data-v="1">Always</button><button data-v="2">Once enraged</button></div>
+        <div class="toggles"><button id="fgWeak">Focus fire on a weak base</button><button id="fgRage">Focus fire when enraged</button></div>
+      </div>
+      <div class="row2"><button class="ghostbtn" id="fgInspect">Inspect chip</button><button class="ghostbtn" id="fgTest">Test fight</button></div>
+      <button class="cta big" id="fgPublish">Publish</button>
+      <div class="chainst" id="fgSt"></div>
+      <div class="fg-row"><span class="lbl">COMMUNITY WAR MACHINES</span><ol class="ranklist" id="fgList"></ol></div>
+      <button class="ghostbtn" id="fgBack">Back</button>
+    </div>
+
+    <div id="howto" class="screen howto">
+      <div class="hw-top"><span class="lbl" id="hwStep">1 / 3</span><button class="link" id="hwSkip">Skip</button></div>
+      <div class="hw-track" id="hwTrack">
+        <section class="hw-card">
+          <div class="hw-kicker">1 · DAY · ARM UP</div>
+          <h2>Match munitions.<br>Every match arms a weapon.</h2>
+          <div class="hw-flow"><div><canvas data-art="board"></canvas><span>Match</span></div><i>→</i><div><canvas data-art="turrets"></canvas><span>Arm</span></div><i>→</i><div><canvas data-art="boss"></canvas><span>Fight</span></div></div>
+          <ul class="hw-mun" id="hwMunitions"></ul>
+          <p class="hw-note">14 moves a day. Stack one kind to upgrade it.</p>
+        </section>
+        <section class="hw-card">
+          <div class="hw-kicker">2 · COMBOS</div>
+          <h2>Big matches make specials.<br>Swap two together.</h2>
+          <div class="hw-sub">MAKE</div>
+          <div class="hw-combos make">
+            <div><canvas data-art="sp:row"></canvas><b>4 IN A ROW</b><span>Jet · clears a line</span></div>
+            <div><canvas data-art="sp:bomb"></canvas><b>L OR T</b><span>Grenade · 3×3</span></div>
+            <div><canvas data-art="sp:core"></canvas><b>5 IN A ROW</b><span>Beacon · +✈ +🚀</span></div>
+          </div>
+          <div class="hw-sub">COMBINE</div>
+          <div class="hw-combos mix">
+            <div><span class="hw-pair"><canvas data-art="sp:row"></canvas><i>+</i><canvas data-art="sp:col"></canvas></span><b>JET CROSS</b><span>Row + column</span></div>
+            <div><span class="hw-pair"><canvas data-art="sp:bomb"></canvas><i>+</i><canvas data-art="sp:bomb"></canvas></span><b class="hot">MEGA BLAST</b><span>5×5 · +1 ✈</span></div>
+            <div><span class="hw-pair"><canvas data-art="sp:bomb"></canvas><i>+</i><canvas data-art="sp:row"></canvas></span><b class="hot">CARPET RUN</b><span>3 rows + 3 cols</span></div>
+            <div><span class="hw-pair"><canvas data-art="sp:core"></canvas><i>+</i><canvas data-art="sp:row"></canvas></span><b>SQUADRON</b><span>All jets · +1 ✈</span></div>
+          </div>
+          <p class="hw-note">Chain 3+ falling matches: +1 airstrike.</p>
+        </section>
+        <section class="hw-card">
+          <div class="hw-kicker">3 · NIGHT · YOUR CALL</div>
+          <h2>Your guns fire on their own.<br>You choose when to strike.</h2>
+          <div class="hw-btns"><span class="hw-fake gold">✈ AIRSTRIKE <b>x2</b></span><span class="hw-fake red">🚀 ROCKET <b>x1</b></span></div>
+          <ul class="hw-rules">
+            <li><b class="blue">SHIELD</b> takes hits first, <b class="green">REPAIR</b> patches the rest.</li>
+            <li><b class="gold">DESTROY IT</b> → keep 1 of 3 upgrades.</li>
+            <li><b class="red">IT SURVIVES</b> → it shells you every 4 moves.</li>
+          </ul>
+          <label class="fld"><span>Your callsign</span><input id="hwName" maxlength="16" placeholder="e.g. Ghost-7" autocomplete="off" spellcheck="false"></label>
+          <p class="hw-fine">Boss brains are real TapeOut chips · every score is replayed move by move.</p>
+        </section>
+      </div>
+      <div class="hw-dots" id="hwDots"></div>
+      <div class="row2"><button class="ghostbtn" id="hwPrev">Back</button><button class="cta" id="hwNext">Next</button></div>
+    </div>
+
+    <div id="ranks" class="screen">
+      <div class="ov-title small">Leaderboard</div>
+      <div class="seg" id="rankSeg"><button data-m="solo">Solo</button><button data-m="ai">VS AI</button><button data-m="daily">Daily</button><button data-m="global">Global</button><button data-m="duel">Duels</button><button data-m="chain">X Layer</button></div>
+      <label class="fld callsign" id="callRow"><span>Your callsign on the global board</span><input id="callsign" maxlength="16" placeholder="Anonymous" autocomplete="off" spellcheck="false"></label>
+      <ol class="ranklist" id="rankList"></ol>
+      <p class="ranknote" id="rankNote">Runs on this device. ✓ means the score was re-checked by replaying every move from the seed.</p>
+      <button class="cta big" id="ranksBack">Back</button>
+    </div>
+  </div>
+  <script type="module" src="src/game.js"></script>
+</body>
+</html>
