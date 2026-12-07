@@ -165,9 +165,35 @@ export async function fightGhost(user, day = INIT.day) {
 
 // ---------------------------------------------------------------- leaderboard (the game's ranks screen)
 let tab = 'today';
+// Ghosts: pick a soldier and fight their exact ranked run on the same battlefield, racing their score live
+export async function showGhosts(which = 'today') {
+  G.openRanks();
+  $('ranksTitle').textContent = 'Fight a ghost';
+  const seg = $('rankSeg');
+  seg.innerHTML = [['today', 'Today'], ['yesterday', 'Yesterday']].map(([k, l]) => `<button data-m="${k}" class="${k === which ? 'on' : ''}">${l}</button>`).join('');
+  seg.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => showGhosts(b.dataset.m)));
+  $('callRow').classList.remove('on');
+  const locked = which === 'today' && INIT.live && !INIT.played;
+  $('rankNote').innerHTML = locked
+    ? "🔒 Today's ghosts open after your own ranked shot, so nobody can copy the leader's moves. Yesterday's are open now."
+    : 'Same board, same boss, same drop. Their run plays beside yours and you race their score, move for move.';
+  const list = $('rankList');
+  list.innerHTML = '<li class="empty">Loading…</li>';
+  try {
+    const r = await api(`board?which=${which}`);
+    const me = INIT.user;
+    const rows = r.rows.filter((x) => x.user !== me);
+    if (!rows.length) { list.innerHTML = `<li class="empty">${which === 'today' ? 'No other soldier has fought today yet.' : 'Nobody fought yesterday.'}</li>`; return; }
+    list.innerHTML = rows.map((x, i) => `<li class="${locked ? 'locked' : 'tap'}" data-u="${esc(x.user)}"><span class="rk">${i + 1}</span><span class="rs">${fmt(x.score)}</span><span class="rm">u/${esc(x.user)}<br>stage ${x.stage} · ${x.kills} down</span><span class="rv">${locked ? '🔒' : '<span class="fight">⚔ FIGHT</span>'}</span></li>`).join('');
+    list.querySelectorAll('li.tap').forEach((li) => li.addEventListener('click', () => fightGhost(li.dataset.u, which === 'yesterday' ? INIT.day - 1 : INIT.day)));
+    list.querySelectorAll('li.locked').forEach((li) => li.addEventListener('click', () => G.toast('Fight your ranked shot first, then this ghost opens.', false, 2200)));
+  } catch (e) { list.innerHTML = `<li class="empty">${esc(e.message)}</li>`; }
+}
+
 export async function showBoard(which = tab) {
   tab = which;
   G.openRanks();
+  $('ranksTitle').textContent = 'Leaderboard';
   const seg = $('rankSeg');
   seg.innerHTML = [['today', 'Today'], ['yesterday', 'Yesterday'], ['siege', 'Siege'], ['streaks', 'Streaks']].map(([k, l]) => `<button data-m="${k}" class="${k === which ? 'on' : ''}">${l}</button>`).join('');
   seg.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => showBoard(b.dataset.m)));
@@ -264,8 +290,15 @@ export async function boot(hooks) {
   document.body.classList.add('reddit');
   $('rdPlay').addEventListener('click', primary);
   $('rdPractice').addEventListener('click', practice);
-  $('rdAI').addEventListener('click', () => { G.unlock(); G.newGame({ kind: 'ai', level: 'normal', seed: 0, drop: INIT ? INIT.drop : -1 }); });
-  $('rdGhosts').addEventListener('click', () => showBoard(INIT && (INIT.played || !INIT.live) ? 'today' : 'yesterday'));
+  // VS AI: the row turns into a level picker, so you choose how hard the rival plays
+  const levels = (on) => { $('rdModes').hidden = on; $('rdLevels').hidden = !on; };
+  $('rdAI').addEventListener('click', () => levels(true));
+  $('rdLvX').addEventListener('click', () => levels(false));
+  $('rdLevels').querySelectorAll('[data-lv]').forEach((b) => b.addEventListener('click', () => {
+    levels(false); G.unlock();
+    G.newGame({ kind: 'ai', level: b.dataset.lv, seed: 0, drop: INIT ? INIT.drop : -1 });
+  }));
+  $('rdGhosts').addEventListener('click', () => showGhosts('today'));
   $('rdBoard').addEventListener('click', () => showBoard('today'));
   $('rdHow').addEventListener('click', () => $('howBtn').click());
   $('rdChips').addEventListener('click', () => $('chipsBtn').click());

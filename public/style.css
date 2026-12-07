@@ -687,3 +687,26 @@ body.reddit .rd-deck .best { margin-top: calc(var(--u) * 4); text-align: center;
 /* Reddit: your callsign is your username, and the rules page gets tighter rows */
 body.reddit #howto .fld:has(#hwName) { display: none; }
 body.reddit .hw-card:last-child .hw-rules li { padding: calc(var(--u) * 7) 0; font-size: calc(var(--u) * 13); line-height: 1.35; }
+/* Reddit: the supply drop screen, calmer. One headline, the next boss, three compact cards, the button in reach */
+body.reddit .upscr { padding: calc(var(--u) * 22) calc(var(--u) * 18) calc(var(--u) * 18); }
+body.reddit .upscr .up-radio, body.reddit .upscr .up-msg { display: none; }
+body.reddit .upscr .up-title { margin-top: calc(var(--u) * 4); font-size: calc(var(--u) * 24); }
+body.reddit .upscr .up-rule { margin: calc(var(--u) * 4) 0 calc(var(--u) * 10); font-size: calc(var(--u) * 12.5); }
+body.reddit .upscr .up-intel { padding: calc(var(--u) * 7) calc(var(--u) * 10); margin-bottom: calc(var(--u) * 10); }
+body.reddit .upscr .up-intel b { font-size: calc(var(--u) * 14); }
+body.reddit .upscr .up-cards { gap: calc(var(--u) * 7); }
+body.reddit .upscr .up-card { padding: calc(var(--u) * 9) calc(var(--u) * 11); gap: calc(var(--u) * 10); }
+body.reddit .upscr .up-card::before { display: none; }
+body.reddit .upscr .up-ic { width: calc(var(--u) * 36); height: calc(var(--u) * 36); font-size: calc(var(--u) * 18); }
+body.reddit .upscr .up-txt b { font-size: calc(var(--u) * 13); }
+body.reddit .upscr .up-txt small { font-size: calc(var(--u) * 12); }
+body.reddit .upscr .up-keep { margin-top: calc(var(--u) * 10); height: calc(var(--u) * 48) !important; flex: none; }
+body.reddit .upscr .up-owned { margin-top: calc(var(--u) * 10); }
+/* VS AI: pick a level in place */
+.rd-row.pick .ghostbtn { font-size: calc(var(--u) * 12.5); }
+.rd-row.pick .ghostbtn.lv-easy { color: #3ddc97; } .rd-row.pick .ghostbtn.lv-normal { color: #ffd27a; } .rd-row.pick .ghostbtn.lv-hard { color: #ff6b6b; border-color: rgba(255, 90, 90, .45); }
+.rd-row.pick .ghostbtn.x { flex: 0 0 calc(var(--u) * 42); }
+/* ghost picker rows */
+#rankList li .fight { padding: calc(var(--u) * 4) calc(var(--u) * 9); border-radius: 99px; border: 1px solid rgba(255, 140, 60, .55); background: rgba(255, 120, 40, .12); color: #ffc19a; font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: calc(var(--u) * 10.5); letter-spacing: .1em; white-space: nowrap; }
+#rankList li.locked { opacity: .55; }
+.rd-row[hidden] { display: none !important; }
