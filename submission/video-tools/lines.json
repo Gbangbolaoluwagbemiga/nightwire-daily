@@ -45,8 +45,8 @@
   "id": "07",
   "scene": "night",
   "label": "BY NIGHT \u00b7 FIGHT",
-  "text": "When night falls, your guns fire on their own. You choose the moment to call in an airstrike.",
-  "dur": 5.24
+  "text": "When night falls, your guns fire on their own. You choose the moment to call in an airstrike, or fire a rocket.",
+  "dur": 6.54
  },
  {
   "id": "08",
@@ -85,13 +85,20 @@
  },
  {
   "id": "13",
+  "scene": "duel",
+  "label": "LIVE DUEL",
+  "text": "Want a real opponent? Live duel matches you with someone on the post right now. Same battlefield, and you watch their score climb in real time.",
+  "dur": 8.5
+ },
+ {
+  "id": "14",
   "scene": "board",
   "label": "COME BACK TOMORROW",
   "text": "Streaks, flair, and the leaderboard bring people back, and a new op goes up every midnight.",
   "dur": 5.59
  },
  {
-  "id": "14",
+  "id": "15",
   "scene": "close",
   "label": "",
   "text": "Nightwire turns a daily game into a daily squad. Match by day, fight by night. Thank you for watching.",

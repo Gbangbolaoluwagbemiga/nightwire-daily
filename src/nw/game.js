@@ -11,6 +11,7 @@ import { keccak256 } from './keccak.js';
 import { ONCHAIN } from './chips.js';
 import { startHero } from './hero.js';
 import * as RD from './reddit.js'; // Reddit edition: Daily Op, Siege, ballot, ghosts, war room
+import * as LIVE from './redditlive.js'; // Reddit edition: live duel over Reddit realtime
 
 // ================================================================ layout (logical units, portrait 390 x 860)
 const W = 390;
@@ -1058,7 +1059,7 @@ $('playBtn').addEventListener('click', () => { unlockAudio(); if (pick.kind === 
 // A room on the API server: both players get the same seed, start together, and each one's actions are relayed
 // to the other. The friend's board runs on the same engine in the rival card, so you watch their real game.
 const liveCard = $('liveCard');
-function lobbySt(t, go = false) { $('lcSt').textContent = t; $('lcSt').classList.toggle('go', go); }
+function lobbySt(t, go = false) { $('lcSt').textContent = t; $('lcSt').classList.toggle('go', go); RD.lobby(t, go, LOBBY); }
 function openLobby(L) {
   LOBBY = L;
   L.got = 0;
@@ -1068,7 +1069,7 @@ function openLobby(L) {
   liveCard.classList.toggle('quick', !!L.quick);
   $('lcShare').style.display = L.slot === 0 && !L.quick ? '' : 'none';
   syncPick();
-  L.es = API.liveEvents(L.code, L.tok, 0);
+  L.es = LIVE.liveEvents(L.code, L.tok, 0);
   L.es.addEventListener('start', (ev) => {
     const d = JSON.parse(ev.data);
     L.them = d.names[1 - L.slot] || 'Friend';
@@ -1100,18 +1101,17 @@ function leaveLobby(quit = true) {
   if (!L) return;
   LOBBY = null;
   clearTimeout(L.giveUp);
-  if (!L.startAt) API.leaveLive(L.code, L.tok).catch(() => {}); // nobody joined yet: close the room
-  if (quit && L.sent !== undefined) API.liveAct(L.code, L.tok, L.sent, [...LOG.slice(L.sent), 'Q']).catch(() => {});
+  if (!L.startAt) LIVE.leaveLive(L.code, L.tok).catch(() => {}); // nobody joined yet: close the room
+  if (quit && L.sent !== undefined) LIVE.liveAct(L.code, L.tok, L.sent, [...LOG.slice(L.sent), 'Q']).catch(() => {});
   try { L.es.close(); } catch { /* ignore */ }
   liveCard.classList.remove('wait', 'quick');
   lobbySt('Waiting for your friend…');
 }
 // quick match: take the oldest open room, or open one and wait up to 60s for anyone to join
 async function quickMatch() {
-  if (!API.enabled()) { toast('Live 1v1 needs the online server.', true, 2600); return; }
   $('lcQuick').disabled = true;
   try {
-    const r = await API.quickLive(callsign || 'Player');
+    const r = await LIVE.quickLive(callsign || 'Player');
     const L = { code: r.code, tok: r.tok, seed: r.seed >>> 0, slot: r.slot, quick: true };
     openLobby(L);
     if (r.matched) { lobbySt(`Matched with ${r.host}…`, true); return; }
@@ -1120,11 +1120,13 @@ async function quickMatch() {
       if (LOBBY !== L || L.startAt) return;
       const left = Math.max(0, until - performance.now());
       $('lcMeter').style.transform = `scaleX(${left / r.wait})`;
+      RD.meter(left / r.wait);
       lobbySt(`Searching for an opponent… ${Math.ceil(left / 1000)}s`);
       if (left > 0) { L.giveUp = setTimeout(tick, 250); return; }
       leaveLobby(false);
       syncPick();
       lobbySt('Waiting for your friend…');
+      RD.lobby('', false, null, 'nomatch');
       sfx.deny();
       $('modeHint').innerHTML = '<b class="nomatch">No opponent found.</b> Nobody joined in 60 seconds. Try again, or create a room and invite a friend.';
     };
@@ -1133,10 +1135,9 @@ async function quickMatch() {
   $('lcQuick').disabled = false;
 }
 async function createRoom() {
-  if (!API.enabled()) { toast('Live 1v1 needs the online server.', true, 2600); return; }
   $('playBtn').disabled = true;
   try {
-    const r = await API.createLive(callsign || 'Player');
+    const r = await LIVE.createLive(callsign || 'Player');
     openLobby({ code: r.code, tok: r.tok, seed: r.seed >>> 0, slot: 0 });
     lobbySt('Waiting for your friend… send them the code.');
   } catch (e) { toast(`Could not open a room: ${String(e.message).slice(0, 60)}`, true, 2600); }
@@ -1145,10 +1146,9 @@ async function createRoom() {
 async function joinRoom(code) {
   code = String(code || '').toUpperCase().replace(/[^A-Z]/g, '');
   if (code.length !== 4) { toast('Room codes are 4 letters.', true, 2000); return; }
-  if (!API.enabled()) { toast('Live 1v1 needs the online server.', true, 2600); return; }
   $('lcJoinBtn').disabled = true;
   try {
-    const r = await API.joinLive(code, callsign || 'Player');
+    const r = await LIVE.joinLive(code, callsign || 'Player');
     openLobby({ code, tok: r.tok, seed: r.seed >>> 0, slot: 1 });
     lobbySt(`Joined ${r.host}'s room…`);
   } catch (e) { toast(String(e.message).slice(0, 70), true, 2600); }
@@ -1166,7 +1166,7 @@ function liveFlush(force = false) {
   if (!L || LOBBY !== L || liveBusy || L.sent === undefined) return;
   if (L.sent >= LOG.length && !force) return;
   liveBusy = true;
-  API.liveAct(L.code, L.tok, L.sent, LOG.slice(L.sent))
+  LIVE.liveAct(L.code, L.tok, L.sent, LOG.slice(L.sent))
     .then((r) => { L.sent = r.n; })
     .catch(() => {})
     .finally(() => { liveBusy = false; });
@@ -1186,7 +1186,7 @@ $('lcShare').addEventListener('click', async () => {
     else { await navigator.clipboard.writeText(`${text}: ${url}`); toast('Invite link copied', false, 1800); }
   } catch { /* cancelled */ }
 });
-$('againBtn').addEventListener('click', () => { unlockAudio(); if (MODE.kind === 'live') { pick.kind = 'live'; if (gameGuard) { gameGuard = false; dropOverlay(); } goMenu(); return; } newGame(RD.again(MODE)); });
+$('againBtn').addEventListener('click', () => { unlockAudio(); if (MODE.kind === 'live') { if (gameGuard) { gameGuard = false; dropOverlay(); } goMenu(); RD.quickDuel(); return; } newGame(RD.again(MODE)); });
 $('menuBtn').addEventListener('click', () => { if (gameGuard) { gameGuard = false; dropOverlay(); } goMenu(); });
 $('quitResume').addEventListener('click', () => { closeSheet(); setTimeout(guardGame, 60); });
 $('quitLeave').addEventListener('click', () => {
@@ -1801,6 +1801,7 @@ function gameOver() {
         $('vsThem').textContent = fmt(them.score);
         $('vsThemS').textContent = `stage ${them.stageNo}`;
         const win = S.score > them.score, draw = S.score === them.score;
+        if (MODE.kind === 'live') LIVE.liveResult(MODE.live.code, MODE.live.tok, S.score, MODE.live.them, them.score);
         $('ovTitle').textContent = draw ? 'DRAW' : win ? 'VICTORY' : 'DEFEATED';
         $('ovTitle').className = `ov-title ${win ? 'win' : draw ? '' : ''}`;
         if (win) sfx.bossDown();
@@ -3469,7 +3470,10 @@ syncCallsign();
 let seenHowto = false;
 try { seenHowto = !!localStorage.getItem('nw-howto'); } catch { /* ignore */ }
 if (!seenHowto && !location.hash) setTimeout(openHowto, 400);
+// a fresh lobby for the Reddit duel card: the old room (if any) is closed, and the mode is live so syncPick keeps it
+function duelPrep() { if (LOBBY) leaveLobby(false); pick.kind = 'live'; }
 RD.boot({ newGame, toast, goMenu, phase: () => S.phase, sfx, unlock: unlockAudio,
+  duel: { quick: () => { duelPrep(); return quickMatch(); }, create: () => { duelPrep(); return createRoom(); }, join: (c) => { duelPrep(); return joinRoom(c); }, leave: () => leaveLobby(), room: () => LOBBY },
   openRanks: () => { if (!ui.ranks.classList.contains('show')) { pushOverlay(closeRanksNow); ui.ranks.classList.add('show'); ui.title.classList.remove('show'); ui.over.classList.remove('show'); } },
   closeRanks: () => { if (ui.ranks.classList.contains('show')) { ui.ranks.classList.remove('show'); dropOverlay(); } } });
 RUN = E.newRun(E.randomSeed(), mkGem);

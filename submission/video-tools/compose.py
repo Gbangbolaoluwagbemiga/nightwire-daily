@@ -10,9 +10,9 @@ def probe(f):
 VDUR = {v: probe(f'{D}/raw/{v}.webm') for v in 'AB'}
 LEAD, TAIL = 0.35, 0.55
 # scenes whose action runs longer than the line: use the span up to the next scene and play it faster
-SPAN = {'05': 16, '10': 14, '11': 12, '12': 15, '13': 11}
-FADE_IN = {'01': 0.6, '04': 0.35, '14': 0.5}
-FADE_OUT = {'03': 0.35, '13': 0.35, '14': 0.8}
+SPAN = {'05': 16, '10': 14, '11': 12, '12': 15, '13': 18, '14': 11}
+FADE_IN = {'01': 0.6, '04': 0.35, '15': 0.5}
+FADE_OUT = {'03': 0.35, '14': 0.35, '15': 0.8}
 order = sorted(M, key=lambda k: (M[k]['v'], M[k]['t']))
 def next_mark(id):
     v, t = M[id]['v'], M[id]['t']

@@ -82,6 +82,23 @@ assert.equal((await call('erin', 'start', {})).status, 200);
 await call('erin', 'checkpoint', { actions: cut });
 const siege = (await call('alice', 'board?which=siege')).j;
 console.log('siege', siege.rows.map((x) => `${x.user}:${Math.round(x.score / 10)}`).join(' '));
+// 9d. live duel: quick match pairs two soldiers, moves relay, a reconnect catches up, the result is tallied
+let q1 = (await call('alice', 'live/quick', {})).j;
+assert.equal(q1.matched, false);
+let q2 = (await call('carol', 'live/quick', {})).j;
+assert.equal(q2.matched, true); assert.equal(q2.code, q1.code); assert.equal(q2.seed, q1.seed); assert.equal(q2.host, 'alice');
+assert.equal((await call('dave', 'live/quick', {})).j.matched, false, 'a full room is not offered again');
+let ar = (await call('alice', 'live/act', { code: q1.code, tok: q1.tok, from: 0, acts: ['S0,0,0,1', 'S1,1,1,2'] })).j;
+assert.equal(ar.n, 2);
+assert.equal((await call('alice', 'live/act', { code: q1.code, tok: q1.tok, from: 1, acts: ['S1,1,1,2', 'S2,2,2,3'] })).j.n, 3, 'overlapping resend appends only new moves');
+let cs = (await call('carol', 'live/state', { code: q1.code, tok: q2.tok })).j;
+assert.equal(cs.started, true); assert.deepEqual(cs.names, ['alice', 'carol']); assert.equal(cs.acts.length, 3);
+assert.equal((await call('dave', 'live/act', { code: q1.code, tok: 'nope', from: 0, acts: ['x'] })).status, 403);
+await call('alice', 'live/result', { code: q1.code, tok: q1.tok, score: 5000, them: 'carol', theirScore: 3000 });
+await call('carol', 'live/result', { code: q1.code, tok: q2.tok, score: 3000, them: 'alice', theirScore: 5000 });
+const di = (await call('alice', 'init')).j.duels;
+assert.equal(di.played, 1); assert.equal(di.top[0].user, 'alice');
+console.log('live duel ok', q1.code, di);
 // 10. next day: cron posts op #2 with the voted drop, recaps yesterday; streak continues
 await fetch(`${B}/__day?shift=1`);
 r = await fetch(`${B}/internal/cron/daily`, { method: 'POST' });

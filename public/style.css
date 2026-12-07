@@ -710,3 +710,21 @@ body.reddit .upscr .up-owned { margin-top: calc(var(--u) * 10); }
 #rankList li .fight { padding: calc(var(--u) * 4) calc(var(--u) * 9); border-radius: 99px; border: 1px solid rgba(255, 140, 60, .55); background: rgba(255, 120, 40, .12); color: #ffc19a; font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: calc(var(--u) * 10.5); letter-spacing: .1em; white-space: nowrap; }
 #rankList li.locked { opacity: .55; }
 .rd-row[hidden] { display: none !important; }
+/* live duel card */
+.rd-duel { padding: calc(var(--u) * 10) calc(var(--u) * 12); border-radius: calc(var(--u) * 14); background: linear-gradient(135deg, rgba(255, 60, 90, .10), rgba(8, 12, 20, .8) 55%); border: 1px solid rgba(255, 90, 110, .38); text-align: left; display: flex; flex-direction: column; gap: calc(var(--u) * 8); }
+.rd-duel-top { display: flex; flex-direction: column; gap: calc(var(--u) * 2); }
+.rd-duel-top b { font-family: "Black Ops One", monospace; font-weight: 400; font-size: calc(var(--u) * 15); letter-spacing: .12em; color: #ff8a9a; }
+.rd-duel-top .dot { display: inline-block; width: calc(var(--u) * 8); height: calc(var(--u) * 8); margin-right: calc(var(--u) * 8); border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 10px #ff4d4d; animation: blink 1.4s infinite; vertical-align: 1px; }
+.rd-duel-top span { font-size: calc(var(--u) * 11.5); color: var(--muted); }
+.rd-duel .ghostbtn.hot { border-color: rgba(255, 90, 110, .6); background: rgba(255, 60, 90, .16); color: #ffc2cb; }
+.rd-duel-wait { display: flex; flex-direction: column; gap: calc(var(--u) * 6); }
+.rd-duel-wait[hidden], .rd-duel .rd-row[hidden] { display: none !important; }
+.rd-duel-st { font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: calc(var(--u) * 12); color: #ffd27a; letter-spacing: .04em; }
+.rd-duel-st.go { color: #3ddc97; }
+.rd-duel .rc-bar { height: calc(var(--u) * 6); margin: 0; }
+.rd-duel .rc-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff2e4d, #ffb03d); transition: width .25s linear; }
+.rd-duel .link { align-self: flex-start; font-size: calc(var(--u) * 12); color: var(--muted); }
+.rd-duel-tally { font-size: calc(var(--u) * 11); color: var(--muted); }
+.rd-duel-tally:empty { display: none; }
+.rd-duel-tally b { color: var(--text); }
+@media (max-height: 700px) { .rd-duel { padding: calc(var(--u) * 8) calc(var(--u) * 10); gap: calc(var(--u) * 6); } .rd-duel-top span { display: none; } }

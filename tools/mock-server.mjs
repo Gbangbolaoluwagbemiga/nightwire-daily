@@ -12,6 +12,7 @@ export const redis = {
   async mGet(ks) { return ks.map((k) => (typeof S.get(k) === 'string' ? S.get(k) : null)); },
   async incrBy(k, n) { const v = Number(S.get(k) ?? 0) + n; S.set(k, String(v)); return v; },
   async expire() {},
+  async del(...ks) { for (const k of ks.flat()) S.delete(k); },
   async zAdd(k, ...ms) { for (const m of ms) z(k).set(m.member, m.score); return ms.length; },
   async zScore(k, m) { return z(k).get(m); },
   async zRank(k, m) { const i = sorted(k).findIndex((e) => e[0] === m); return i < 0 ? undefined : i; },
