@@ -1,7 +1,7 @@
 import { sfx, unlockAudio, toggleMute, isMuted } from './audio.js';
 import * as E from './engine.js';
 import { makeRival, LEVELS } from './rival.js';
-import * as C from './chain.js';
+import * as C from './offline.js';
 import * as TS from './tapesend.js';
 import * as API from './api.js';
 import { makeInspector } from './chipview.js';
@@ -813,7 +813,7 @@ $('machBuy').addEventListener('click', () => { unlockAudio(); buyMachine(); });
 document.querySelectorAll('.raidamts button').forEach((b) => b.addEventListener('click', () => { unlockAudio(); fundRaid(Number(b.dataset.v)); }));
 
 // ---------------------------------------------------------------- How to play
-const HW_CARDS = 3;
+const HW_CARDS = 4;
 let hwChip = null;
 function hwArt() { // the guide's pictures, drawn with the game's own sprites
   document.querySelectorAll('#howto canvas[data-art]').forEach((c) => {

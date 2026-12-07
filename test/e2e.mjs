@@ -74,6 +74,12 @@ assert.equal(r.status, 200);
 const board = (await call('alice', 'board?which=today')).j;
 console.log('board', board.rows.map((x) => `${x.user}:${x.score}`).join(' '));
 assert.equal(board.rows[0].user, 'alice');
+// 9b. bob says no to "comment as me": HQ posts it with his name
+r = await call('bob', 'share', { asUser: false });
+assert.equal(r.j.asApp, true);
+// 9c. erin starts, fights 2 nights, closes the app and never comes back: midnight banks her checkpoint
+assert.equal((await call('erin', 'start', {})).status, 200);
+await call('erin', 'checkpoint', { actions: cut });
 const siege = (await call('alice', 'board?which=siege')).j;
 console.log('siege', siege.rows.map((x) => `${x.user}:${Math.round(x.score / 10)}`).join(' '));
 // 10. next day: cron posts op #2 with the voted drop, recaps yesterday; streak continues
@@ -81,7 +87,10 @@ await fetch(`${B}/__day?shift=1`);
 r = await fetch(`${B}/internal/cron/daily`, { method: 'POST' });
 assert.equal(r.status, 200);
 const d2 = (await call('alice', 'init')).j;
-assert.equal(d2.op, 2);
+const y = (await call('alice', 'board?which=yesterday')).j;
+assert.ok(y.rows.some((x) => x.user === 'erin'), 'cron banked erin\'s checkpoint');
+console.log('yesterday', y.rows.map((x) => `${x.user}:${x.score}`).join(' '));
+assert.equal(d2.op, init.op + 1);
 assert.equal(d2.drop, b[2], 'voted drop applies');
 assert.equal(d2.profile.streak, 1);
 assert.equal(d2.champ.user, 'alice');
@@ -95,7 +104,9 @@ assert.equal(d4.profile.streak, 0);
 await fetch(`${B}/__day?shift=0`);
 const log = await (await fetch(`${B}/__log`)).json();
 console.log('reddit calls:', log.map((x) => x[0]).join(','));
-console.log(log.find((x) => x[0] === 'comment' && x[1].runAs === 'APP')[1].text);
+console.log(log.find((x) => x[0] === 'comment' && x[1].runAs === 'APP' && x[1].text.includes('is over'))[1].text);
+console.log('---');
+console.log(log.find((x) => x[0] === 'comment' && x[1].text.includes('reports in'))[1].text);
 console.log('---');
 console.log(log.find((x) => x[0] === 'comment' && x[1].runAs === 'USER')[1].text);
 console.log('ALL E2E CHECKS PASSED');

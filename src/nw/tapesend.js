@@ -2,7 +2,7 @@
 // DeWEB hub on X Layer (TAP-10). Challenges are public TapeSend messages ('TS', v2, public) that the official
 // TapeSend app shows too; Nightwire reads your inbox and checks every message's digest against the chain.
 import { keccak256 } from './keccak.js';
-import { NET, call, encode, rpc, sendTx, word, words } from './chain.js';
+import { NET, call, encode, rpc, sendTx, word, words } from './offline.js';
 
 export const HUB = '0xe61A9C7213a6Aa616C246a2B569e555B417b25ee';
 const FACTORY = '0x1f09DAeFA827f02CBb40967cc91b259763760761';

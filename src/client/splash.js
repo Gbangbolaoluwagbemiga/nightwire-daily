@@ -32,10 +32,22 @@ function render() {
   if (I.played) { $('meL').textContent = I.rank ? `TODAY · #${I.rank}` : 'TODAY'; $('me').textContent = fmt(I.played.score); $('go').firstChild.textContent = 'Open '; $('goSub').textContent = 'duel ghosts · vote · war room'; }
   else if (!I.live) { $('me').textContent = '–'; $('go').firstChild.textContent = 'View '; $('goSub').textContent = 'this op is over'; }
   else if (I.interrupted) { $('me').textContent = 'Interrupted'; }
-  const medal = ['🥇', '🥈', '🥉'];
+  const medal = ['🥇', '🥈', '🥉', '4', '5', '6', '7'];
   $('top').innerHTML = I.board.length
-    ? I.board.slice(0, 3).map((r, i) => `<li><em>${medal[i]}</em><span>u/${esc(r.user)} <small class="sub">stage ${r.stage}</small></span><b>${fmt(r.score)}</b></li>`).join('')
-    : `<li><span class="sub">Nobody has fought yet. Top the board.${I.champ ? ` Yesterday's champ: u/${esc(I.champ.user)}` : ''}</span></li>`;
+    ? I.board.slice(0, 7).map((r, i) => `<li><em>${medal[i]}</em><span>u/${esc(r.user)} <small class="sub">stage ${r.stage}</small></span><b>${fmt(r.score)}</b></li>`).join('')
+    : `<li><span class="sub">Nobody has fought yet. Be the first on the board.</span></li>`;
+  wire();
+}
+// the strip under the board: yesterday's champion, what tomorrow's drop is looking like, the latest hit
+let lastHit = '';
+function wire() {
+  const lead = [...I.ballot].sort((a, b) => b.n - a.n)[0];
+  const u = lead && UPGRADES[lead.id];
+  $('wire').innerHTML = [
+    lastHit,
+    I.champ ? `<div>👑 Yesterday's champ <b>u/${esc(I.champ.user)}</b> · ${fmt(I.champ.score)}</div>` : '',
+    u ? `<div>📦 Next drop: ${lead.n ? `<b>${u.icon} ${esc(u.name)}</b> · ${lead.n} vote${lead.n === 1 ? '' : 's'}` : 'vote inside'}</div>` : '',
+  ].join('');
 }
 
 // a quiet night sky with tracer fire behind the card
@@ -71,7 +83,10 @@ sky();
     connectRealtime({
       channel: `op_${I.day}`,
       onMessage: (m) => {
+        if (m.kind === 'vote') { I.ballot = m.ballot; wire(); return; }
         if (m.kind !== 'hit') return;
+        lastHit = `<div class="hit">⚡ <b>u/${esc(m.user)}</b> just hit for ${fmt(m.dmg / 10)}${m.broke ? ' and <b>BROKE THE SIEGE</b>' : ''}</div>`;
+        wire();
         I.siege.dealt = m.dealt; I.siege.down = m.dealt >= m.pool;
         if (m.user !== I.user) I.players += 1;
         siege(I.siege);

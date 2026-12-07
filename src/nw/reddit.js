@@ -1,6 +1,6 @@
 // Nightwire Daily: everything Reddit on the client. The Daily Op deck on the title screen, the subreddit Siege,
 // the supply-drop ballot, ghosts, the war-room comment, streaks and the live feed. The game itself is game.js.
-import { connectRealtime, showShareSheet, getShareData, navigateTo, showLoginPrompt, context } from '@devvit/web/client';
+import { connectRealtime, showShareSheet, getShareData, navigateTo, showLoginPrompt, context, canRunAsUser } from '@devvit/web/client';
 import * as E from './engine.js';
 
 const $ = (id) => document.getElementById(id);
@@ -97,7 +97,7 @@ async function primary(ev) {
   if (act === 'today') { navigateTo(`https://www.reddit.com/comments/${INIT.todayPost.slice(3)}`); return; }
   if (act === 'replay') { G.newGame(dailyMode(false)); return; }
   if (act === 'solo') { G.newGame({ kind: 'solo', level: null, seed: 0 }); return; }
-  if (act === 'share') { shareComment(); return; }
+  if (act === 'share') { shareComment(ev); return; }
   if (act === 'finalize') {
     try {
       const r = await api('finalize', {});
@@ -137,10 +137,14 @@ async function vote(id) {
   ballot();
   try { const r = await api('vote', { id }); INIT.ballot = r.ballot; INIT.myVote = r.myVote; ballot(); G.toast(`Vote in: tomorrow HQ drops <b>${E.UPGRADES[id].name}</b> if your squad agrees.`, false, 2200); } catch (e) { G.toast(esc(e.message), true, 2600); }
 }
-async function shareComment() {
+// Reddit asks the player once whether the app may comment as them. If they say no, the app posts the result
+// itself and names them, so the war room still gets the report.
+async function shareComment(ev) {
+  let asUser = true;
+  try { asUser = ev && ev.isTrusted ? await canRunAsUser(ev) : true; } catch { asUser = true; }
   try {
-    await api('share', {});
-    G.toast('Posted to the war room ✓', false, 2200);
+    const r = await api('share', { asUser });
+    G.toast(r.asApp ? 'Posted to the war room by Nightwire HQ, with your name on it ✓' : 'Posted to the war room ✓', false, 2400);
   } catch (e) { G.toast(`Couldn't post: ${esc(e.message)}`, true, 3000); }
 }
 async function shareChallenge() {

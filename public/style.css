@@ -668,3 +668,22 @@ body.reddit .rd-deck .best { margin-top: calc(var(--u) * 4); text-align: center;
 .rd-over .ghostbtn.hi { flex: 1.6; border-color: rgba(255, 140, 60, .55); background: rgba(255, 120, 40, .12); color: #ffc19a; }
 #rankList li.tap { cursor: pointer; }
 #rankList li.tap .rv { color: #ffd27a; }
+/* short frames (desktop inline posts, small phones): tighten the hero so the vote sits above the fold */
+@media (max-height: 700px) {
+  body.reddit .hero { margin-top: calc(var(--u) * 22); transform: scale(.82); transform-origin: 50% 0; margin-bottom: calc(var(--u) * -18); }
+  body.reddit .wordmark { font-size: calc(var(--u) * 36); }
+  body.reddit #title .tag { margin-top: calc(var(--u) * 8); }
+  .rd-deck { gap: calc(var(--u) * 7); padding-top: calc(var(--u) * 8); }
+  .rd-op { padding: calc(var(--u) * 9) calc(var(--u) * 11); }
+  .rd-drop { margin-top: calc(var(--u) * 7); padding-top: calc(var(--u) * 7); }
+  #rdPlay { height: calc(var(--u) * 50); }
+  .rd-row .ghostbtn { height: calc(var(--u) * 38); }
+  .rd-card small { display: none; }
+  .rd-card { padding: calc(var(--u) * 6) calc(var(--u) * 4); }
+}
+@media (max-height: 600px) {
+  body.reddit .hero { transform: scale(.6); margin-bottom: calc(var(--u) * -48); margin-top: calc(var(--u) * 14); }
+}
+/* Reddit: your callsign is your username, and the rules page gets tighter rows */
+body.reddit #howto .fld:has(#hwName) { display: none; }
+body.reddit .hw-card:last-child .hw-rules li { padding: calc(var(--u) * 7) 0; font-size: calc(var(--u) * 13); line-height: 1.35; }

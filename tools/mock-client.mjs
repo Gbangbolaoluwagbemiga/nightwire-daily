@@ -12,3 +12,5 @@ export function connectRealtime(o) {
   if (!es) { es = new EventSource('/__rt'); es.onmessage = (e) => { const { ch, msg } = JSON.parse(e.data); const f = subs.get(ch); if (f) f(msg); }; }
   return { disconnect() { subs.delete(o.channel); } };
 }
+// ?consent=no simulates a player who won't let the app comment as them
+export async function canRunAsUser() { return q.get('consent') !== 'no'; }

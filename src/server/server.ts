@@ -293,16 +293,26 @@ const routes: Record<string, (req: IncomingMessage) => Promise<Json>> = {
   },
 
   // post your result to the war room (the post's comments), as you
-  'POST api/share': async () => {
+  'POST api/share': async req => {
     const u = need(context.username, 'log in first')
+    const {asUser = true} = await readJson<{asUser?: boolean}>(req).catch(() => ({asUser: true}))
     const t3 = need(context.postId, 'no post') as T3
     const day = await dayOfPost(t3)
     const raw = await redis.get(K.run(day, u))
     if (!raw) throw new Err(404, 'fight the op first')
     const run = JSON.parse(raw)
     const text = shareText(day, run, await rankOf(day, u), await redis.zCard(K.board(day)))
-    const c = await reddit.submitComment({id: t3, text, runAs: 'USER'})
-    return {ok: true, id: c.id}
+    // as the player if they allowed it; otherwise (or if Reddit refuses) the app posts it and names them
+    if (asUser) {
+      try {
+        const c = await reddit.submitComment({id: t3, text, runAs: 'USER'})
+        return {ok: true, id: c.id}
+      } catch (e) {
+        console.error('share as user', e)
+      }
+    }
+    const c = await reddit.submitComment({id: t3, text: `**u/${u}** reports in:\n\n${text}`, runAs: 'APP'})
+    return {ok: true, id: c.id, asApp: true}
   },
 
   'POST api/remind': async () => {
@@ -327,6 +337,7 @@ const routes: Record<string, (req: IncomingMessage) => Promise<Json>> = {
   // every day at 00:00 UTC: wrap up yesterday in its comments, post today's op, ping opted-in soldiers
   'POST internal/cron/daily': async () => {
     const day = today()
+    await settle(day - 1).catch(e => console.error('settle', e))
     await recap(day - 1).catch(e => console.error('recap', e))
     const op = await opFor(day)
     if (!op.postId) {
@@ -342,7 +353,7 @@ const routes: Record<string, (req: IncomingMessage) => Promise<Json>> = {
 type St = {score: number; stageNo: number; bossesDown: number; damage: number; over: boolean}
 async function commitRanked(u: string, day: number, actions: string[], st: St, op: Op): Promise<Json> {
     const p = await profile(u)
-    const streak = p.lastDay === day ? p.streak : p.streak + 1
+    const streak = p.lastDay >= day ? p.streak : p.streak + 1
     const run = {
       score: st.score,
       stage: st.stageNo,
@@ -366,7 +377,7 @@ async function commitRanked(u: string, day: number, actions: string[], st: St, o
     if (broke) await redis.hSet(K.op(day), {brokeBy: u, brokeAt: String(Date.now())})
     p.streak = streak
     p.bestStreak = Math.max(p.bestStreak, streak)
-    p.lastDay = day
+    p.lastDay = Math.max(p.lastDay, day)
     p.bestScore = Math.max(p.bestScore, st.score)
     p.bestStage = Math.max(p.bestStage, st.stageNo)
     p.ops += 1
@@ -394,6 +405,22 @@ async function postOp(day: number) {
   await redis.hSet(K.op(day), {postId: post.id})
   await redis.set(K.postDay(post.id), String(day))
   return post
+}
+
+// at midnight: anyone who started a ranked run but never came back gets their last checkpoint banked,
+// so the board, the Siege and their streak are right before the recap is written
+async function settle(day: number) {
+  const op = await opFor(day)
+  const started = Object.keys(await redis.hGetAll(K.started(day)))
+  for (const u of started) {
+    if (await redis.get(K.run(day, u))) continue
+    const raw = await redis.get(K.ckpt(day, u))
+    if (!raw) continue
+    const actions = JSON.parse(raw) as string[]
+    const check = E.replay(seedOf(day), actions, {drop: op.drop})
+    if (!check.ok) { console.error('settle replay', u, check.reason); continue }
+    await commitRanked(u, day, actions, check.st, op).catch(e => console.error('settle', u, e))
+  }
 }
 
 async function recap(day: number) {
