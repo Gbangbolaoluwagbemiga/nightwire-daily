@@ -610,7 +610,7 @@ h1 { margin: 0; font-family: "JetBrains Mono", monospace; font-weight: 800; font
 .upscr .up-card.rec::before { display: none; }
 
 /* ================================================================ Reddit edition: the Daily Op deck */
-body.reddit #title .deck:not(.rd-deck), body.reddit .row2:has(#duelBtn), body.reddit #chainRow, body.reddit #shopBtn { display: none !important; }
+body.reddit #title .deck:not(.rd-deck), body.reddit #duelBtn, body.reddit #chainRow, body.reddit #shopBtn { display: none !important; }
 body.reddit #title { overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: calc(var(--u) * 16); }
 body.reddit .hero { margin-top: calc(var(--u) * 36); }
 body.reddit .wordmark { font-size: calc(var(--u) * 42); }

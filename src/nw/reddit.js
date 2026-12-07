@@ -260,6 +260,7 @@ export function overButtons(mode) {
   $('rdOver').classList.add('on');
   $('rdShare').hidden = !ranked;
   $('rdChallenge').hidden = !ranked;
+  $('menuBtn').textContent = mode.kind === 'daily' || mode.practice ? "Back to today's op" : 'Back to the op';
   $('againBtn').textContent = ranked || (mode.kind === 'daily') ? 'Replay today (unranked)' : mode.kind === 'duel' ? 'Fight again' : 'Play again';
 }
 export const again = (mode) => (mode.kind === 'daily' ? dailyMode(false) : { ...mode, seed: mode.kind === 'solo' || mode.kind === 'ai' ? 0 : mode.seed });

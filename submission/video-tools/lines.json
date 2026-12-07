@@ -1,0 +1,100 @@
+[
+ {
+  "id": "01",
+  "scene": "splash-intro",
+  "label": "NIGHTWIRE DAILY",
+  "text": "Hi, my name is Oluwagbemiga, and this is my project submission for the Reddit hackathon. It is called Nightwire.",
+  "dur": 7.08
+ },
+ {
+  "id": "02",
+  "scene": "splash-problem",
+  "label": "THE PROBLEM",
+  "text": "Most daily games on Reddit are played alone. You solve it, post a score, and leave. Nothing pulls the community together, and nothing stops a faked score.",
+  "dur": 9.66
+ },
+ {
+  "id": "03",
+  "scene": "splash-idea",
+  "label": "THE IDEA",
+  "text": "Nightwire Daily turns the whole subreddit into one squad. Every day there is one battlefield, one war machine, and one shared health bar to break together.",
+  "dur": 9.24
+ },
+ {
+  "id": "04",
+  "scene": "deck",
+  "label": "TODAY'S DAILY OP",
+  "text": "Tap play, and you are in today's Daily Op. You see the Siege, the supply drop everyone voted for, and your one ranked shot.",
+  "dur": 7.9
+ },
+ {
+  "id": "05",
+  "scene": "deploy",
+  "label": "ONE RANKED SHOT",
+  "text": "Your first ranked run is the only one that counts, so the game warns you once before you deploy.",
+  "dur": 5.67
+ },
+ {
+  "id": "06",
+  "scene": "day",
+  "label": "BY DAY \u00b7 MATCH",
+  "text": "By day, you match munitions. Every match arms a weapon: guns, shells, missiles, shields, and repairs.",
+  "dur": 8.51
+ },
+ {
+  "id": "07",
+  "scene": "night",
+  "label": "BY NIGHT \u00b7 FIGHT",
+  "text": "When night falls, your guns fire on their own. You choose the moment to call in an airstrike.",
+  "dur": 5.24
+ },
+ {
+  "id": "08",
+  "scene": "drop",
+  "label": "SUPPLY DROP",
+  "text": "Destroy the war machine, and HQ sends support. You keep one of three upgrades for the rest of the run.",
+  "dur": 6.3
+ },
+ {
+  "id": "09",
+  "scene": "over",
+  "label": "EVERY MOVE REPLAYED",
+  "text": "When your base falls, the run ends. The server replays every move before the score counts, so a faked score never reaches the board.",
+  "dur": 7.97
+ },
+ {
+  "id": "10",
+  "scene": "result",
+  "label": "THE SIEGE \u00b7 WAR ROOM",
+  "text": "Your damage comes straight off the subreddit's Siege, and one tap posts your nights to the war room as a battle report.",
+  "dur": 6.43
+ },
+ {
+  "id": "11",
+  "scene": "vote",
+  "label": "VOTE TOMORROW'S DROP",
+  "text": "Then you vote for tomorrow's supply drop. The winner becomes everyone's starting upgrade.",
+  "dur": 5.03
+ },
+ {
+  "id": "12",
+  "scene": "ghosts",
+  "label": "GHOSTS",
+  "text": "Now the ghosts unlock. Pick any soldier and fight their exact run on the same board, racing their score live.",
+  "dur": 6.31
+ },
+ {
+  "id": "13",
+  "scene": "board",
+  "label": "COME BACK TOMORROW",
+  "text": "Streaks, flair, and the leaderboard bring people back, and a new op goes up every midnight.",
+  "dur": 5.59
+ },
+ {
+  "id": "14",
+  "scene": "close",
+  "label": "",
+  "text": "Nightwire turns a daily game into a daily squad. Match by day, fight by night. Thank you for watching.",
+  "dur": 6.73
+ }
+]

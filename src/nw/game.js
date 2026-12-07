@@ -3480,7 +3480,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => buil
 raf = requestAnimationFrame(frame);
 
 // test hook (used by automated play-tests)
-window.__nw = { S, E, get G() { return G; }, get LOG() { return LOG; }, get MODE() { return MODE; }, get RIVAL() { return RIVAL; }, get NIGHT() { return NIGHT; }, startSwap, findMove, cellX, cellY, startNight, newGame, callAirstrike, showOffer, makeBoss: E.makeBoss };
+window.__nw = { S, E, get G() { return G; }, get RUN() { return RUN; }, get LOG() { return LOG; }, get MODE() { return MODE; }, get RIVAL() { return RIVAL; }, get NIGHT() { return NIGHT; }, startSwap, findMove, cellX, cellY, startNight, newGame, callAirstrike, showOffer, makeBoss: E.makeBoss };
 
 // the title screen's live battle
 {
