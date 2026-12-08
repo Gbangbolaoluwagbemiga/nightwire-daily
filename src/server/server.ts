@@ -39,7 +39,7 @@ const MAX_ACTIONS = 1500
 const K = {
   live: (code: string) => `live:${code}`, // hash: seed, host, hostTok, guest, guestTok, startAt
   liveActs: (code: string, slot: number) => `live:${code}:a${slot}`,
-  liveQ: () => 'liveq', // the one open quick-match room: code:openedAt
+  liveOpen: () => 'liveopen', // zset: rooms waiting for an opponent, code -> opened at (ms)
   duels: (day: number) => `duels:${day}`,
   duelWins: (day: number) => `duelwins:${day}`,
   op: (day: number) => `op:${day}`, // hash: postId, drop, pool, brokeBy, recap
@@ -332,23 +332,23 @@ const routes: Record<string, (req: IncomingMessage) => Promise<Json>> = {
   // only ever appends to its own list, so a resend after a dropped request is harmless.
   'POST api/live/quick': async () => {
     const u = need(context.username, 'log in to duel')
-    const now = Date.now()
-    const open = await redis.get(K.liveQ())
-    if (open) {
-      const [code, at] = open.split(':')
-      const room = await redis.hGetAll(K.live(code!))
-      if (room.host && room.host !== u && !room.guest && now - Number(at) < LIVE_WAIT_MS) {
-        await redis.del(K.liveQ())
-        return {...(await joinRoom(code!, u)), matched: true}
-      }
-      if (room.host === u && !room.guest) await redis.del(K.liveQ())
+    for (const r of await openRooms()) {
+      if (r.host === u) continue
+      try { return {...(await joinRoom(r.code, u)), matched: true} } catch { /* taken a moment ago: try the next */ }
     }
-    const r = await openRoom(u)
-    await redis.set(K.liveQ(), `${r.code}:${now}`)
-    await redis.expire(K.liveQ(), Math.ceil(LIVE_WAIT_MS / 1000))
-    return {...r, matched: false, wait: LIVE_WAIT_MS}
+    for (const r of await openRooms()) if (r.host === u) await closeRoom(r.code) // one waiting room per soldier
+    return {...(await openRoom(u)), matched: false, wait: LIVE_WAIT_MS}
   },
-  'POST api/live/create': async () => openRoom(need(context.username, 'log in to duel')),
+  // rooms waiting for an opponent, so anyone on the post can jump in
+  'GET api/live/open': async () => {
+    const u = context.username
+    return {rooms: (await openRooms()).filter(r => r.host !== u).slice(0, 5).map(r => ({code: r.code, host: r.host, age: Date.now() - r.at}))}
+  },
+  'POST api/live/create': async () => {
+    const u = need(context.username, 'log in to duel')
+    for (const r of await openRooms()) if (r.host === u) await closeRoom(r.code)
+    return openRoom(u)
+  },
   'POST api/live/join': async req => {
     const u = need(context.username, 'log in to duel')
     const {code} = await readJson<{code: string}>(req)
@@ -381,11 +381,7 @@ const routes: Record<string, (req: IncomingMessage) => Promise<Json>> = {
   'POST api/live/leave': async req => {
     const {code, tok} = await readJson<{code: string; tok: string}>(req)
     const room = await redis.hGetAll(K.live(code))
-    if (room.hostTok === tok && !room.guest) {
-      await redis.del(K.live(code))
-      const q = await redis.get(K.liveQ())
-      if (q?.startsWith(`${code}:`)) await redis.del(K.liveQ())
-    }
+    if (room.hostTok === tok && !room.guest) await closeRoom(code)
     return {ok: true}
   },
   // a finished duel: the winner's tally, shown on the deck and in the live feed
@@ -445,8 +441,27 @@ async function openRoom(u: string) {
   const seed = Math.floor(Math.random() * 2 ** 32) >>> 0
   await redis.hSet(K.live(code), {seed: String(seed), host: u, hostTok: tok, created: String(Date.now())})
   await redis.expire(K.live(code), LIVE_TTL)
+  await redis.zAdd(K.liveOpen(), {member: code, score: Date.now()})
+  await lobbyChanged()
   return {code, tok, seed, slot: 0}
 }
+const OPEN_MAX_MS = 10 * 60_000 // a room nobody joins drops off the list after 10 minutes
+async function openRooms(): Promise<{code: string; host: string; at: number}[]> {
+  const rows = await redis.zRange(K.liveOpen(), 0, 19, {by: 'rank'})
+  const out: {code: string; host: string; at: number}[] = []
+  for (const r of rows) {
+    const room = await redis.hGetAll(K.live(r.member))
+    if (!room.host || room.guest || Date.now() - r.score > OPEN_MAX_MS) { await redis.zRem(K.liveOpen(), [r.member]); continue }
+    out.push({code: r.member, host: room.host, at: r.score})
+  }
+  return out
+}
+async function closeRoom(code: string) {
+  await redis.del(K.live(code))
+  await redis.zRem(K.liveOpen(), [code])
+  await lobbyChanged()
+}
+async function lobbyChanged() { await realtime.send(`op_${today()}`, {kind: 'lobby'}).catch(() => {}) }
 async function joinRoom(code: string, u: string) {
   const room = await redis.hGetAll(K.live(code))
   if (!room.host) throw new Err(404, 'that duel has closed')
@@ -455,6 +470,8 @@ async function joinRoom(code: string, u: string) {
   const tok = room.guestTok ?? rand(16)
   const startAt = room.startAt ? Number(room.startAt) : Date.now() + 3500
   await redis.hSet(K.live(code), {guest: u, guestTok: tok, startAt: String(startAt)})
+  await redis.zRem(K.liveOpen(), [code])
+  await lobbyChanged()
   await realtime.send(`duel_${code}`, {kind: 'start', names: [room.host, u], startAt, now: Date.now()}).catch(() => {})
   return {code, tok, seed: Number(room.seed) >>> 0, slot: 1, host: room.host}
 }

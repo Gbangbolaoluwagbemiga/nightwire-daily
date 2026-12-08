@@ -18,6 +18,7 @@ export const redis = {
   async zRank(k, m) { const i = sorted(k).findIndex((e) => e[0] === m); return i < 0 ? undefined : i; },
   async zIncrBy(k, m, n) { const v = (z(k).get(m) ?? 0) + n; z(k).set(m, v); return v; },
   async zCard(k) { return z(k).size; },
+  async zRem(k, ms) { let n = 0; for (const x of ms) n += z(k).delete(x) ? 1 : 0; return n; },
   async zRange(k, a, b, o = {}) { let e = sorted(k); if (o.reverse) e.reverse(); e = e.slice(+a, +b < 0 ? e.length + +b + 1 : +b + 1); return e.map(([member, score]) => ({ member, score })); },
   async hGet(k, f) { return z(k).get(f); },
   async hSet(k, o) { for (const [f, v] of Object.entries(o)) z(k).set(f, String(v)); return 1; },

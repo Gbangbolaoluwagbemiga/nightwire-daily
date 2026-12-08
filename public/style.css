@@ -728,3 +728,17 @@ body.reddit .upscr .up-owned { margin-top: calc(var(--u) * 10); }
 .rd-duel-tally:empty { display: none; }
 .rd-duel-tally b { color: var(--text); }
 @media (max-height: 700px) { .rd-duel { padding: calc(var(--u) * 8) calc(var(--u) * 10); gap: calc(var(--u) * 6); } .rd-duel-top span { display: none; } }
+/* duel: join by code, and the open rooms anyone can jump into */
+.rd-duel-join { display: flex; gap: calc(var(--u) * 8); }
+.rd-duel-join[hidden], .rd-open[hidden] { display: none !important; }
+.rd-duel-join input { flex: 1; min-width: 0; height: calc(var(--u) * 38); padding: 0 calc(var(--u) * 12); border-radius: calc(var(--u) * 10); border: 1px solid var(--line); background: rgba(0, 0, 0, .35); color: var(--text); font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: calc(var(--u) * 14); letter-spacing: .3em; text-transform: uppercase; }
+.rd-duel-join input::placeholder { letter-spacing: .04em; font-weight: 500; color: var(--muted); text-transform: none; }
+.rd-duel-join .ghostbtn { flex: 0 0 calc(var(--u) * 74); height: calc(var(--u) * 38); }
+.rd-open { display: flex; flex-direction: column; gap: calc(var(--u) * 6); }
+.rd-open-h { font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: calc(var(--u) * 10); letter-spacing: .2em; color: #ff8a9a; }
+.rd-open-row { display: flex; align-items: center; gap: calc(var(--u) * 8); padding: calc(var(--u) * 8) calc(var(--u) * 10); border-radius: calc(var(--u) * 10); border: 1px solid rgba(255, 90, 110, .4); background: rgba(255, 60, 90, .08); color: var(--text); text-align: left; }
+.rd-open-row .dot { width: calc(var(--u) * 7); height: calc(var(--u) * 7); border-radius: 50%; background: #3ddc97; box-shadow: 0 0 8px #3ddc97; animation: blink 1.4s infinite; flex: none; }
+.rd-open-row b { font-size: calc(var(--u) * 13); }
+.rd-open-row small { flex: 1; font-size: calc(var(--u) * 11); color: var(--muted); }
+.rd-open-row em { font-style: normal; font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: calc(var(--u) * 11); letter-spacing: .14em; color: #ffc2cb; }
+.rd-duel-st .code { color: #fff; letter-spacing: .2em; }

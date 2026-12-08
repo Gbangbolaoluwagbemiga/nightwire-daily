@@ -13,7 +13,7 @@ const ME = 'Oluwagbemiga17';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const marks = {};
 const flashes = { A: [], B: [] };
-const FLASH = (page) => page.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:14px;height:14px;background:#ff00ff;z-index:2147483647;pointer-events:none'; document.documentElement.appendChild(d); setTimeout(() => d.remove(), 320); }).catch(() => {});
+const FLASH = (page) => page.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:14px;height:14px;background:#ff00ff;z-index:2147483647;pointer-events:none'; document.documentElement.appendChild(d); setTimeout(() => d.remove(), 170); }).catch(() => {});
 
 
 async function api(u, p, body) {
@@ -39,6 +39,7 @@ const FINGER = () => {
 };
 
 let pos = { x: 400, y: 1200 };
+let TAPLOG = null; // set in session B: (name) => flash + log
 async function moveTo(page, x, y, ms = 450) {
   const steps = Math.max(6, Math.min(14, Math.round(ms / 40)));
   // a slight curve, like a thumb
@@ -60,6 +61,7 @@ async function tap(page, sel, { pause = 250, ms = 500 } = {}) {
   const x = b.x + b.width / 2 + (Math.random() - 0.5) * Math.min(40, b.width / 4), y = b.y + b.height / 2 + (Math.random() - 0.5) * 12;
   await moveTo(page, x, y, ms);
   await sleep(pause);
+  if (TAPLOG) TAPLOG('tap:' + sel);
   await page.mouse.down(); await sleep(90); await page.mouse.up();
 }
 async function scrollBy(page, dy, ms = 900) {
@@ -100,6 +102,7 @@ async function dragMove(page, mode, ms = 380) {
   }, m);
   await moveTo(page, pts[0][0], pts[0][1], ms);
   await sleep(120 + Math.random() * 160);
+  if (TAPLOG) TAPLOG('drag');
   await page.mouse.down();
   const steps = 6;
   for (let i = 1; i <= steps; i++) { await page.mouse.move(pts[0][0] + (pts[1][0] - pts[0][0]) * i / steps, pts[0][1] + (pts[1][1] - pts[0][1]) * i / steps); await sleep(18); }
@@ -138,7 +141,8 @@ async function waitIdle(page, maxMs = 20000) {
   await ctx.addInitScript(() => { if (location.pathname.includes('splash')) document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.zoom = '2'; }); });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('ERR', e.message));
-  const t0 = Date.now(); const mark = (id, back = 0, name = id) => { if (id) marks[id] = { v: 'B', name, back }; flashes.B.push(name); FLASH(page); console.log('flash', name, ((Date.now() - t0) / 1000).toFixed(1)); };
+  const t0 = Date.now(); TAPLOG = (name) => { flashes.B.push(name); FLASH(page); };
+  const mark = (id, back = 0, name = id) => { if (id) marks[id] = { v: 'B', name, back }; flashes.B.push(name); FLASH(page); console.log('flash', name, ((Date.now() - t0) / 1000).toFixed(1)); };
   await page.goto(`${B}/splash.html?u=${ME}`);
   await sleep(2200);
   await moveTo(page, 440, 1400, 600);
@@ -180,17 +184,17 @@ async function waitIdle(page, maxMs = 20000) {
     await tap(page, '#upKeep', { ms: 600 });
     await sleep(1400);
   };
-  let lastNight = null;
+  let lastNight = null, pendingBoth = null;
   for (let guard = 0; guard < 2000 && !filmed; guard++) {
     s = await waitIdle(page, 30000);
     if (s.phase === 'over') break;
     if (s.offer) {
       offers++;
       const name = `offer${offers}`;
-      if (lastNight && lastNight.both) filmed = { night: lastNight.name, offer: name };
+      if (pendingBoth) filmed = { night: pendingBoth.name, offer: name };
       else if (!fallback && lastNight) fallback = { night: lastNight.name, offer: name };
       await takeDrop(name, !filmed);
-      if (offers >= 6 && !filmed) break;
+      if (offers >= 9 && !filmed) break;
       continue;
     }
     if (s.phase === 'day') { await dragMove(page, 'good', 240); await sleep(260); continue; }
@@ -199,13 +203,22 @@ async function waitIdle(page, maxMs = 20000) {
       const name = `night${nights}`;
       mark(null, 0.3, name);
       let strike = false, rocket = false;
-      await sleep(1500);
-      if ((await state(page)).strikes > 0 && await page.locator('#strikeBtn').isVisible()) { await tap(page, '#strikeBtn', { ms: 500 }).catch(() => {}); strike = true; }
-      await sleep(800);
-      if ((await state(page)).bz > 0 && await page.locator('#bzBtn').isVisible()) { await tap(page, '#bzBtn', { ms: 450 }).catch(() => {}); rocket = true; }
-      await sleep(700);
-      if ((await state(page)).strikes > 0 && await page.locator('#strikeBtn').isVisible()) { await tap(page, '#strikeBtn', { ms: 400 }).catch(() => {}); strike = true; }
+      // airstrike first, then a rocket while the war machine still stands; count them only if they really fired
+      await sleep(1100);
+      let st0 = await state(page);
+      if (st0.strikes > 0 && await page.locator('#strikeBtn').isVisible()) {
+        await tap(page, '#strikeBtn', { ms: 450 }).catch(() => {});
+        await sleep(250); strike = (await state(page)).strikes < st0.strikes;
+      }
+      await sleep(900);
+      st0 = await state(page);
+      if (strike && st0.bz > 0 && await page.locator('#bzBtn').isVisible()) {
+        await tap(page, '#bzBtn', { ms: 420, pause: 120 }).catch(() => {});
+        await sleep(250); rocket = (await state(page)).bz < st0.bz;
+      }
+      console.log(name, 'strike', strike, 'rocket', rocket);
       lastNight = { name, both: strike && rocket };
+      if (lastNight.both && !pendingBoth) pendingBoth = lastNight;
       for (let k = 0; k < 500; k++) { const x = await state(page); if (x.phase !== 'night' || x.offer) break; await sleep(100); }
       continue;
     }

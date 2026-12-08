@@ -17,6 +17,7 @@ export async function createLive() { const r = await post('create'); slots.set(r
 export async function joinLive(code) { const r = await post('join', { code }); slots.set(r.code, r.slot); return r; }
 export const liveAct = (code, tok, from, acts) => post('act', { code, tok, from, acts });
 export const leaveLive = (code, tok) => post('leave', { code, tok });
+export async function openRooms() { const r = await fetch('/api/live/open'); const j = await r.json().catch(() => ({})); return r.ok ? j.rooms || [] : []; }
 export const liveResult = (code, tok, score, them, theirScore) => post('result', { code, tok, score, them, theirScore }).catch(() => {});
 
 export function liveEvents(code, tok) {

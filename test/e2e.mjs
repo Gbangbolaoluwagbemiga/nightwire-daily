@@ -88,6 +88,16 @@ assert.equal(q1.matched, false);
 let q2 = (await call('carol', 'live/quick', {})).j;
 assert.equal(q2.matched, true); assert.equal(q2.code, q1.code); assert.equal(q2.seed, q1.seed); assert.equal(q2.host, 'alice');
 assert.equal((await call('dave', 'live/quick', {})).j.matched, false, 'a full room is not offered again');
+// open rooms: dave's waiting room is listed for others (not for dave), and a 4-letter code joins it
+let open = (await call('erin', 'live/open')).j.rooms;
+assert.equal(open.length, 1); assert.equal(open[0].host, 'dave');
+assert.equal((await call('dave', 'live/open')).j.rooms.length, 0, 'you do not see your own room');
+const dq = (await call('dave', 'live/open')).j;
+const droom = open[0].code;
+assert.equal((await call('erin', 'live/join', { code: droom })).j.host, 'dave');
+assert.equal((await call('frank', 'live/open')).j.rooms.length, 0, 'a filled room leaves the list');
+assert.equal((await call('frank', 'live/join', { code: droom })).status, 409, 'a third soldier cannot take a full room');
+assert.equal((await call('frank', 'live/join', { code: 'ZZZZ' })).status, 404);
 let ar = (await call('alice', 'live/act', { code: q1.code, tok: q1.tok, from: 0, acts: ['S0,0,0,1', 'S1,1,1,2'] })).j;
 assert.equal(ar.n, 2);
 assert.equal((await call('alice', 'live/act', { code: q1.code, tok: q1.tok, from: 1, acts: ['S1,1,1,2', 'S2,2,2,3'] })).j.n, 3, 'overlapping resend appends only new moves');

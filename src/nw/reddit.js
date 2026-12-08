@@ -2,6 +2,7 @@
 // the supply-drop ballot, ghosts, the war-room comment, streaks and the live feed. The game itself is game.js.
 import { connectRealtime, showShareSheet, getShareData, navigateTo, showLoginPrompt, context, canRunAsUser } from '@devvit/web/client';
 import * as E from './engine.js';
+import { openRooms } from './redditlive.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
@@ -283,6 +284,7 @@ function live() {
         siege(INIT.siege);
         if (m.user !== INIT.user && G.phase() !== 'night') G.toast(m.broke ? `💥 <b>u/${esc(m.user)}</b> broke the Siege!` : `u/${esc(m.user)} hit ${esc(INIT.siege.name)} for <b>${hp(m.dmg)}</b> · stage ${m.stage}`, false, 2400);
       } else if (m.kind === 'vote') { INIT.ballot = m.ballot; ballot(); }
+      else if (m.kind === 'lobby') { clearTimeout(lobbyT); lobbyT = setTimeout(refreshLobby, 300); }
       else if (m.kind === 'duel') {
         const d = (INIT.duels = INIT.duels || { played: 0, top: [] });
         d.played += 1;
@@ -302,7 +304,28 @@ function duelTally() {
   const d = INIT && INIT.duels;
   $('rdDuelTally').innerHTML = d && d.played ? `⚔ ${d.played} live duel${d.played === 1 ? '' : 's'} today${d.top[0] ? ` · top dueller <b>u/${esc(d.top[0].user)}</b> (${d.top[0].n} win${d.top[0].n === 1 ? '' : 's'})` : ''}` : '';
 }
-function duelWaiting(on) { $('rdDuelBtns').hidden = on; $('rdDuelWait').hidden = !on; }
+function duelWaiting(on) { $('rdDuelBtns').hidden = on; $('rdDuelWait').hidden = !on; $('rdDuelJoin').hidden = on; $('rdOpen').hidden = on || !$('rdOpen').children.length; }
+// rooms waiting for an opponent: anyone on the post can jump in
+let lobbyT = 0;
+async function refreshLobby() {
+  clearTimeout(lobbyT);
+  const rooms = INIT && INIT.user ? await openRooms().catch(() => []) : [];
+  const el = $('rdOpen');
+  el.innerHTML = rooms.length ? `<div class="rd-open-h">OPEN DUELS · tap to fight</div>` + rooms.map((r) => `<button class="rd-open-row" data-code="${esc(r.code)}"><span class="dot"></span><b>u/${esc(r.host)}</b><small>waiting ${Math.max(1, Math.round(r.age / 1000))}s · room ${esc(r.code)}</small><em>JOIN</em></button>`).join('') : '';
+  el.querySelectorAll('[data-code]').forEach((b) => b.addEventListener('click', () => joinDuel(b.dataset.code)));
+  el.hidden = !rooms.length || !$('rdDuelWait').hidden;
+  if (rooms.length) lobbyT = setTimeout(refreshLobby, 10000); // keep the waiting times fresh
+}
+async function joinDuel(code) {
+  if (needLogin()) return;
+  code = String(code || '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (code.length !== 4) { G.toast('Duel codes are 4 letters.', true, 2000); return; }
+  G.unlock();
+  duelWaiting(true);
+  $('rdDuelSt').textContent = `Joining room ${code}…`;
+  await G.duel.join(code);
+  if (!G.duel.room()) { duelWaiting(false); refreshLobby(); }
+}
 function needLogin() { if (INIT && INIT.user) return false; showLoginPrompt(); return true; }
 export async function quickDuel() {
   if (needLogin()) return;
@@ -322,7 +345,7 @@ async function challengeDuel() {
   await G.duel.create();
   const L = G.duel.room();
   if (!L) { duelWaiting(false); return; }
-  $('rdDuelSt').textContent = `Room ${L.code} · waiting for your friend…`;
+  $('rdDuelSt').innerHTML = `Room <b class="code">${L.code}</b> · waiting for your friend (or anyone on the post)…`;
   $('rdDuelMeter').style.width = '100%';
   try { await showShareSheet({ title: 'Nightwire live duel', text: `Duel me live in Nightwire, right now. Same battlefield, best score wins.`, data: `l:${L.code}` }); } catch { /* cancelled */ }
 }
@@ -331,12 +354,13 @@ export function lobby(text, go, L, flag) {
   if (flag === 'nomatch') {
     duelWaiting(false);
     $('rdDuelSub').innerHTML = '<b style="color:#ffb37a">Nobody answered in 60 seconds.</b> Try again, or challenge a friend.';
+    refreshLobby();
     return;
   }
   if (!L) { duelWaiting(false); return; }
   duelWaiting(true);
   const st = $('rdDuelSt');
-  st.textContent = text.replace('send them the code.', `room ${L.code}`);
+  st.innerHTML = esc(text.replace('Waiting for your friend… send them the code.', 'Waiting for your friend (or anyone on the post)…')) + (go ? '' : ` · room <b class="code">${esc(L.code)}</b>`);
   st.classList.toggle('go', !!go);
   if (go) $('rdDuelMeter').style.width = '100%';
   if (text === 'Fight!') setTimeout(() => duelWaiting(false), 800);
@@ -351,7 +375,10 @@ export async function boot(hooks) {
   $('rdPractice').addEventListener('click', practice);
   $('rdQuick').addEventListener('click', quickDuel);
   $('rdChal').addEventListener('click', challengeDuel);
-  $('rdDuelX').addEventListener('click', () => { G.duel.leave(); duelWaiting(false); });
+  $('rdDuelX').addEventListener('click', () => { G.duel.leave(); duelWaiting(false); refreshLobby(); });
+  $('rdCodeGo').addEventListener('click', () => joinDuel($('rdCode').value));
+  $('rdCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinDuel($('rdCode').value); });
+  $('rdCode').addEventListener('input', () => { $('rdCode').value = $('rdCode').value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); });
   // VS AI: the row turns into a level picker, so you choose how hard the rival plays
   const levels = (on) => { $('rdModes').hidden = on; $('rdLevels').hidden = !on; };
   $('rdAI').addEventListener('click', () => levels(true));
@@ -375,6 +402,7 @@ export async function boot(hooks) {
     setInterval(clock, 30000);
     live();
     duelTally();
+    refreshLobby();
     const share = getShareData();
     const lm = share && share.match(/^l:([A-Z]{4})$/);
     if (lm && !needLogin()) { duelWaiting(true); $('rdDuelSt').textContent = `Joining room ${lm[1]}…`; G.duel.join(lm[1]).then(() => { if (!G.duel.room()) duelWaiting(false); }); }
